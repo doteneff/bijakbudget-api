@@ -204,32 +204,72 @@ func (s *AuthService) RequestEmailCode(email string) error {
 }
 
 func (s *AuthService) VerifyEmailCode(email, code string) (*models.AuthResponse, error) {
+	email, err := s.useEmailCode(email, code)
+	if err != nil {
+		return nil, err
+	}
+	return s.loginExternal(email, "", "email", true)
+}
+
+// ResetPassword replaces a forgotten password after an emailed code, and signs out every device.
+// An account with an authenticator app still has to pass that step.
+func (s *AuthService) ResetPassword(email, code, password string) (*models.AuthResponse, error) {
+	// Checked first, so a password that is too short does not use up the code.
+	if err := checkPassword(password); err != nil {
+		return nil, err
+	}
+	email, err := s.useEmailCode(email, code)
+	if err != nil {
+		return nil, err
+	}
+	user, err := s.users.FindByEmail(email)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, fail(http.StatusNotFound, "Email ini belum terdaftar. Buat akun dulu.")
+	} else if err != nil {
+		return nil, err
+	}
+	hash, err := utils.HashPassword(password)
+	if err != nil {
+		return nil, err
+	}
+	user.Password, user.HasPassword, user.EmailVerified = hash, true, true
+	user.TokenVersion++
+	if err := s.users.Update(user.ID, map[string]any{
+		"password": hash, "email_verified": true, "token_version": user.TokenVersion,
+	}); err != nil {
+		return nil, err
+	}
+	return s.challengeOrSession(user)
+}
+
+// useEmailCode spends a one-time code and returns the address it proves.
+func (s *AuthService) useEmailCode(email, code string) (string, error) {
 	wrong := fail(http.StatusUnauthorized, "Kode salah atau kedaluwarsa")
 	email, err := normalizeEmail(email)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	allowed, err := s.users.SpendOTPAttempt(email, maxFailures)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	if !allowed {
-		return nil, wrong
+		return "", wrong
 	}
 	otp, err := s.users.FindOTP(email)
 	if err != nil {
-		return nil, wrong
+		return "", wrong
 	}
 	if time.Now().After(otp.ExpiresAt) ||
 		subtle.ConstantTimeCompare([]byte(otp.CodeHash), []byte(utils.HashCode(strings.TrimSpace(code)))) != 1 {
-		return nil, wrong
+		return "", wrong
 	}
 	if used, err := s.users.DeleteOTP(email); err != nil {
-		return nil, err
+		return "", err
 	} else if !used {
-		return nil, wrong
+		return "", wrong
 	}
-	return s.loginExternal(email, "", "email", true)
+	return email, nil
 }
 
 // VerifyMFA completes a login for an account with an authenticator app.

@@ -93,10 +93,11 @@ func codeFor(t *testing.T, secret string, offset int64) string {
 	return code
 }
 
-// Needs a database with the migrations applied:
+// testRouter needs a database with the migrations applied:
 //
 //	TEST_DATABASE_URL="postgres://postgres:test@localhost:55439/bb?sslmode=disable" go test ./...
-func TestAPI(t *testing.T) {
+func testRouter(t *testing.T) *gin.Engine {
+	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("TEST_DATABASE_URL not set")
@@ -113,13 +114,17 @@ func TestAPI(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	SetupRouter(router, db)
+	return router
+}
 
+func TestAPI(t *testing.T) {
+	router := testRouter(t)
 	anon := client{t: t, router: router}
 	run := fmt.Sprint(time.Now().UnixNano())
 	emailA, emailB := "a"+run+"@example.com", "b"+run+"@example.com"
 
 	// Everything that holds data needs a session.
-	for _, path := range []string{"/transactions", "/categories", "/assets", "/summary", "/me", "/family"} {
+	for _, path := range []string{"/transactions", "/categories", "/assets", "/bills", "/summary", "/me", "/family"} {
 		anon.call("GET", path, nil, 401)
 	}
 	anon.call("POST", "/auth/google", obj{"idToken": "x"}, 503)

@@ -28,10 +28,12 @@ func SetupRouter(r *gin.Engine, db *gorm.DB) {
 	auth := handlers.NewAuthHandler(authService)
 	account := handlers.NewAccountHandler(
 		services.NewAccountService(userRepo, authService), services.NewFamilyService(userRepo), store)
+	transactions := services.NewTransactionService(transactionRepo, categoryRepo, financeRepo)
 	finance := handlers.NewFinanceHandler(
 		services.NewCategoryService(categoryRepo),
-		services.NewTransactionService(transactionRepo, categoryRepo),
-		services.NewFinanceService(financeRepo, transactionRepo), store)
+		transactions,
+		services.NewFinanceService(financeRepo, transactionRepo),
+		services.NewBillService(financeRepo, categoryRepo, transactions), store)
 
 	r.Use(middleware.CORS())
 	r.GET("/uploads/avatars/:name", account.ServeAvatar)
@@ -45,6 +47,7 @@ func SetupRouter(r *gin.Engine, db *gorm.DB) {
 	public.POST("/firebase", auth.Firebase)
 	public.POST("/otp/request", auth.RequestCode)
 	public.POST("/otp/verify", auth.VerifyCode)
+	public.POST("/password/reset", auth.ResetPassword)
 	public.POST("/2fa/verify", auth.VerifyMFA)
 
 	private := api.Group("", middleware.Auth(userRepo))
@@ -83,4 +86,9 @@ func SetupRouter(r *gin.Engine, db *gorm.DB) {
 	book.POST("/assets", finance.CreateAsset)
 	book.PUT("/assets/:id", finance.UpdateAsset)
 	book.DELETE("/assets/:id", finance.DeleteAsset)
+	book.GET("/bills", finance.ListBills)
+	book.POST("/bills", finance.CreateBill)
+	book.PUT("/bills/:id", finance.UpdateBill)
+	book.DELETE("/bills/:id", finance.DeleteBill)
+	book.POST("/bills/:id/pay", finance.PayBill)
 }

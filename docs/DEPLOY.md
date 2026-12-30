@@ -49,6 +49,21 @@ need neither.
 One person opens Profil > Keluarga and creates the family, then shares the invite code. The other
 enters it on the same screen. Both then switch to the family book; personal books stay private.
 
-## Email codes
-Render's free plan blocks SMTP ports 25, 465 and 587, so signing in by email code needs a provider
-that offers another port, such as 2525. Password and Google sign-in work without it.
+## Email codes and forgotten passwords
+Both send a 6-digit code by email. Without this step the rest of the app works, but a forgotten
+password cannot be reset. Render's free plan blocks SMTP ports 25, 465 and 587, so use a provider
+that also offers 2525, such as Brevo (free, 300 emails a day):
+
+1. Create a Brevo account, add the address the codes should come from as a sender, and confirm it.
+2. In Brevo, create an SMTP key.
+3. In Render, under the service's Environment, add:
+
+| Key | Value |
+|---|---|
+| `SMTP_HOST` | `smtp-relay.brevo.com` |
+| `SMTP_PORT` | `2525` |
+| `SMTP_USER` | the SMTP login Brevo shows |
+| `SMTP_PASS` | the SMTP key |
+| `SMTP_FROM` | the confirmed sender address (not the SMTP login) |
+
+A free address such as Gmail as the sender can land in spam; check there first.
