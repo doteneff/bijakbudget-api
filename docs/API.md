@@ -10,7 +10,7 @@ Sign-in replies are `{token, user}`, or `{mfaRequired: true, mfaToken}` when 2FA
 | POST `/auth/register` | name, email, password (8+) |
 | POST `/auth/login` | email, password |
 | POST `/auth/google` | idToken |
-| POST `/auth/firebase` | idToken (Yahoo) |
+| POST `/auth/firebase` | idToken (Yahoo, or Google from a browser) |
 | POST `/auth/otp/request` | email |
 | POST `/auth/otp/verify` | email, code |
 | POST `/auth/2fa/verify` | mfaToken, code (authenticator or recovery) |

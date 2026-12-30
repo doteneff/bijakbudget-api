@@ -28,9 +28,26 @@ Render runs the API, Supabase holds the database and the photos.
 3. Open `https://<service>.onrender.com/ping`. It answers `pong`.
 
 ## 3. The app
+### Android
 ```bash
 flutter build apk --release --dart-define=API_URL=https://<service>.onrender.com
 ```
+
+### iPhone and computers: the web app
+GitHub Pages serves it for free and it never sleeps. In the app repository on GitHub:
+1. Settings > Pages > Source: **GitHub Actions**.
+2. Settings > Secrets and variables > Actions > Variables: add `API_URL` with the Render address.
+3. Merge into `master`. The "Web app" workflow publishes to
+   `https://doteneff.github.io/bijakbudget-app/`. Another address must also go in `CORS_ORIGINS`.
+4. On the iPhone, open it in Safari, then Share > Add to Home Screen, and sign in from the icon.
+
+Google and Yahoo sign-in in a browser also need `doteneff.github.io` under Firebase console >
+Authentication > Settings > Authorized domains, with that provider enabled. Email and password
+need neither.
+
+## Sharing a budget
+One person opens Profil > Keluarga and creates the family, then shares the invite code. The other
+enters it on the same screen. Both then switch to the family book; personal books stay private.
 
 ## Email codes
 Render's free plan blocks SMTP ports 25, 465 and 587, so signing in by email code needs a provider

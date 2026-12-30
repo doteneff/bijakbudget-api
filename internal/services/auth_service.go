@@ -113,17 +113,21 @@ func (s *AuthService) LoginGoogle(ctx context.Context, token string) (*models.Au
 	return s.loginExternal(email, name, "google", true)
 }
 
-// LoginFirebase handles providers brokered by Firebase Authentication; currently Yahoo.
+// firebaseProviders maps Firebase's names to the ones stored on accounts.
+var firebaseProviders = map[string]string{"yahoo.com": "yahoo", "google.com": "google"}
+
+// LoginFirebase handles providers brokered by Firebase Authentication: Yahoo, and Google in browsers.
 func (s *AuthService) LoginFirebase(ctx context.Context, token string) (*models.AuthResponse, error) {
 	id, err := utils.VerifyFirebaseToken(ctx, token, os.Getenv("FIREBASE_PROJECT_ID"))
 	if err != nil {
 		log.Printf("firebase token rejected: %v", err)
 		return nil, fail(http.StatusUnauthorized, "Token login tidak valid")
 	}
-	if id.Provider != "yahoo.com" {
+	provider, ok := firebaseProviders[id.Provider]
+	if !ok {
 		return nil, fail(http.StatusUnauthorized, "Penyedia login tidak didukung")
 	}
-	return s.loginExternal(id.Email, id.Name, "yahoo", id.EmailVerified)
+	return s.loginExternal(id.Email, id.Name, provider, id.EmailVerified)
 }
 
 // loginExternal signs in an identity asserted by a provider, creating the account if needed.

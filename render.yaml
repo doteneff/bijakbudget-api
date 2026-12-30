@@ -25,6 +25,9 @@ services:
         value: require
       - key: S3_BUCKET
         value: bijakbudget
+      # Where the web app is served from
+      - key: CORS_ORIGINS
+        value: https://doteneff.github.io
       # Secrets and project-specific values are typed in the Render dashboard.
       - key: DB_HOST
         sync: false
