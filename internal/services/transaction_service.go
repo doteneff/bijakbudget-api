@@ -1,55 +1,118 @@
 package services
 
 import (
+	"strings"
+
 	"github.com/doteneff/bijakbudget-api/internal/models"
 	"github.com/doteneff/bijakbudget-api/internal/repositories"
 )
 
-type TransactionService interface {
-	CreateTransaction(transaction *models.Transaction) error
-	GetAllTransactions() ([]models.Transaction, error)
-	GetTransactionByID(id string) (*models.Transaction, error)
-	UpdateTransaction(id string, data *models.Transaction) error
-	DeleteTransaction(id string) error
+type TransactionService struct {
+	repo       *repositories.TransactionRepository
+	categories *repositories.CategoryRepository
 }
 
-type transactionService struct {
-	repo repositories.TransactionRepository
+func NewTransactionService(repo *repositories.TransactionRepository, categories *repositories.CategoryRepository) *TransactionService {
+	return &TransactionService{repo, categories}
 }
 
-func NewTransactionService(repo repositories.TransactionRepository) TransactionService {
-	return &transactionService{repo}
+type TransactionInput struct {
+	Title      string      `json:"title"` // defaults to the category name
+	Amount     float64     `json:"amount"`
+	Type       string      `json:"type"`
+	CategoryID string      `json:"categoryId"`
+	Date       models.Date `json:"date"`
+	Note       *string     `json:"note"`
 }
 
-func (s *transactionService) CreateTransaction(transaction *models.Transaction) error {
-	// Possible business logic here (e.g. check if category exists, valid amount, deduct limit)
-	return s.repo.Create(transaction)
-}
-
-func (s *transactionService) GetAllTransactions() ([]models.Transaction, error) {
-	return s.repo.FindAll()
-}
-
-func (s *transactionService) GetTransactionByID(id string) (*models.Transaction, error) {
-	return s.repo.FindByID(id)
-}
-
-func (s *transactionService) UpdateTransaction(id string, data *models.Transaction) error {
-	existingTransaction, err := s.repo.FindByID(id)
-	if err != nil {
-		return err
+// apply validates the input against the book and copies it onto t.
+func (s *TransactionService) apply(book models.Book, in TransactionInput, t *models.Transaction) error {
+	if !(in.Amount > 0 && in.Amount <= maxAmount) {
+		return invalid("Jumlah harus lebih dari 0")
 	}
-
-	existingTransaction.Title = data.Title
-	existingTransaction.Amount = data.Amount
-	existingTransaction.Type = data.Type
-	existingTransaction.CategoryID = data.CategoryID
-	existingTransaction.Date = data.Date
-	existingTransaction.Note = data.Note
-
-	return s.repo.Update(existingTransaction)
+	if in.Type != "income" && in.Type != "expense" {
+		return invalid("Jenis transaksi tidak valid")
+	}
+	if in.Date.IsZero() {
+		return invalid("Tanggal wajib diisi")
+	}
+	// A transaction may keep a category that has since been deleted, but not move into one.
+	category := t.Category
+	if category == nil || in.CategoryID != t.CategoryID {
+		found, err := s.categories.Find(book, in.CategoryID)
+		if err != nil {
+			return invalid("Kategori tidak ditemukan")
+		}
+		category = found
+	}
+	if category.IsIncome != (in.Type == "income") {
+		return invalid("Kategori tidak sesuai dengan jenis transaksi")
+	}
+	title := strings.TrimSpace(in.Title)
+	if title == "" {
+		title = category.Name
+	}
+	if len(title) > 200 || (in.Note != nil && len(*in.Note) > 1000) {
+		return invalid("Judul atau catatan terlalu panjang")
+	}
+	t.Title, t.Amount, t.Type, t.CategoryID, t.Date, t.Note = title, in.Amount, in.Type, in.CategoryID, in.Date, in.Note
+	return nil
 }
 
-func (s *transactionService) DeleteTransaction(id string) error {
-	return s.repo.Delete(id)
+func (s *TransactionService) List(book models.Book, from, to models.Date) ([]models.Transaction, error) {
+	return s.repo.List(book, from, to)
+}
+
+func (s *TransactionService) Get(book models.Book, id string) (*models.Transaction, error) {
+	t, err := s.repo.Find(book, id)
+	return t, notFound(err, "Transaksi")
+}
+
+func (s *TransactionService) Create(book models.Book, in TransactionInput) (*models.Transaction, error) {
+	t := &models.Transaction{MemberID: book.UserID, FamilyID: book.FamilyID}
+	if err := s.apply(book, in, t); err != nil {
+		return nil, err
+	}
+	if err := s.repo.Create(t); err != nil {
+		return nil, err
+	}
+	return s.Get(book, t.ID)
+}
+
+// Update keeps the original author, also when a family member edits someone else's entry.
+func (s *TransactionService) Update(book models.Book, id string, in TransactionInput) (*models.Transaction, error) {
+	t, err := s.Get(book, id)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.apply(book, in, t); err != nil {
+		return nil, err
+	}
+	if err := s.repo.Save(t); err != nil {
+		return nil, err
+	}
+	return s.Get(book, id)
+}
+
+// SetReceipt attaches a stored photo, or detaches it when key is nil. It returns the key it replaced.
+func (s *TransactionService) SetReceipt(book models.Book, id string, key *string) (*models.Transaction, *string, error) {
+	t, err := s.Get(book, id)
+	if err != nil {
+		return nil, nil, err
+	}
+	old := t.Receipt
+	if err := s.repo.SetReceipt(t, key); err != nil {
+		return nil, nil, err
+	}
+	t.Receipt = key
+	return t, old, nil
+}
+
+// Delete returns the deleted entry so its photo can be removed too.
+func (s *TransactionService) Delete(book models.Book, id string) (*models.Transaction, error) {
+	t, err := s.Get(book, id)
+	if err != nil {
+		return nil, err
+	}
+	return t, s.repo.Delete(t)
 }

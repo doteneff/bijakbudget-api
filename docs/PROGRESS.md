@@ -1,0 +1,60 @@
+# Backend progress (2026-12-08)
+
+The app-side counterpart is in `bijakbudget-app/docs/PROGRESS.md`.
+
+## Done
+
+| Requirement | How |
+|---|---|
+| Monthly starting budget | `PUT /budgets/:month`, one per book and month |
+| Record expenses and income | CRUD `/transactions`, validated against the book's categories |
+| Today's spending, budget on any date | `GET /summary?date=` |
+| Assets | CRUD `/assets` (manual values) |
+| Gmail and Yahoo sign-in | `/auth/google`; `/auth/firebase` for Yahoo |
+| Email OTP sign-in | `/auth/otp/request`, `/auth/otp/verify` |
+| Authenticator app (TOTP) | Setup, enable, disable, 8 one-time recovery codes |
+| Family accounts | Create, join by invite code, leave, remove member, rotate code |
+| Personal or family budgeting | `?scope=personal` or `?scope=family` |
+| Edit profile | Name, username, phone, avatar upload |
+
+## Problems found in the previous code, now fixed
+
+- No endpoint required authentication: anyone could read, change or delete all data.
+- `JWT_SECRET` was read before `.env` was loaded, so tokens were signed with a hardcoded key.
+  The server now refuses to start without a secret of 32+ characters.
+- Google sign-in with an empty `GOOGLE_CLIENT_ID` would have accepted tokens issued to any app.
+- `DECIMAL(10,2)` limited amounts to below Rp 100.000.000.
+- Categories had no owner and were shared by every user.
+- `internal/config/database.go` did not compile (unused import).
+
+## Behaviour worth knowing
+
+- **Personal data is private.** The family book is separate; members never see each other's
+  personal entries. Any member can edit or delete entries in the family book.
+- Income does not increase the budget. Remaining = starting budget minus expenses.
+- When an email address is proven for the first time (Google or email code) on a password account
+  that never verified it, the old password is removed. The user can set a new one in the app.
+  This stops someone pre-registering another person's email.
+- 5 wrong passwords or 2FA codes lock the account for 15 minutes.
+- Sessions last 30 days. Changing password or 2FA signs out other devices.
+- Existing data: migration 000002 converts transaction timestamps to Asia/Jakarta dates and gives
+  old categories an owner. A category with no transactions, in a database with several users, stays
+  unowned and invisible.
+
+## Not done
+
+- Bank or wallet connection (postponed as requested).
+- Rate limiting per IP address. Add it (or a reverse proxy rule) before going public; the
+  per-account lock can also be triggered by someone else on purpose.
+- TOTP secrets are stored unencrypted in the database. Encrypt them before production.
+- HTTPS, deployment, database backups.
+- Account deletion and forgotten-password screen (email code sign-in covers recovery).
+
+## Verification
+
+- `go vet ./...` clean.
+- Unit tests: TOTP against RFC 6238 vectors, replay and token-type checks.
+- Integration test (`internal/routes/api_test.go`) against PostgreSQL 16.
+- Migrations applied on a throwaway database with sample old-format rows. **Not applied to your
+  database.**
+- Google, Yahoo and real SMTP delivery were **not** exercised; they need real accounts.

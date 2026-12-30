@@ -1,17 +1,22 @@
 package main
 
 import (
+	"log"
 	"net/http"
 	"os"
 
 	"github.com/doteneff/bijakbudget-api/internal/config"
 	"github.com/doteneff/bijakbudget-api/internal/routes"
+	"github.com/doteneff/bijakbudget-api/internal/utils"
 	"github.com/gin-gonic/gin"
 )
 
 func main() {
-	// 1. Connect database
+	// 1. Connect database (also loads .env)
 	config.ConnectDB()
+	if err := utils.CheckJWTSecret(); err != nil {
+		log.Fatal(err)
+	}
 
 	// 2. Setup Gin Router
 	r := gin.Default()
@@ -24,11 +29,13 @@ func main() {
 	})
 
 	// 4. Setup API Routing
-	routes.SetupRouter(r)
+	routes.SetupRouter(r, config.DB)
 
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
-	r.Run(":" + port)
+	if err := r.Run(":" + port); err != nil {
+		log.Fatal(err)
+	}
 }
