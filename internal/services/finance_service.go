@@ -9,6 +9,9 @@ import (
 	"github.com/doteneff/bijakbudget-api/internal/repositories"
 )
 
+// walletTypes are the assets money is paid from. Their balance follows the transactions.
+var walletTypes = []string{"cash", "bank", "ewallet"}
+
 var assetTypes = []string{"cash", "bank", "ewallet", "investment", "property", "vehicle", "other"}
 
 // FinanceService covers monthly budgets, summaries and assets.
@@ -63,15 +66,16 @@ func (s *FinanceService) Summary(book models.Book, day models.Date) (*models.Sum
 	if budget != nil {
 		leftAtDate, monthLeft := budget.Amount-totals.SpentToDate, budget.Amount-totals.MonthSpent
 		out.Budget, out.LeftAtDate, out.MonthLeft = &budget.Amount, &leftAtDate, &monthLeft
+		out.BudgetMonth = &budget.Month
 	}
 	return out, nil
 }
 
 type AssetInput struct {
-	Name  string  `json:"name"`
-	Type  string  `json:"type"`
-	Value float64 `json:"value"`
-	Note  *string `json:"note"`
+	Name  string   `json:"name"`
+	Type  string   `json:"type"`
+	Value *float64 `json:"value"` // may be left out when editing, to keep the current balance
+	Note  *string  `json:"note"`
 }
 
 func (in AssetInput) apply(a *models.Asset) error {
@@ -82,19 +86,34 @@ func (in AssetInput) apply(a *models.Asset) error {
 	if !slices.Contains(assetTypes, in.Type) {
 		return invalid("Jenis aset tidak valid")
 	}
-	if !(in.Value >= 0 && in.Value <= maxAmount) {
-		return invalid("Nilai aset tidak valid")
+	if in.Value != nil {
+		if !(*in.Value >= 0 && *in.Value <= maxAmount) {
+			return invalid("Nilai aset tidak valid")
+		}
+		a.Value = *in.Value
 	}
 	if in.Note != nil && len(*in.Note) > 1000 {
 		return invalid("Catatan terlalu panjang")
 	}
-	a.Name, a.Type, a.Value, a.Note = name, in.Type, in.Value, in.Note
+	a.Name, a.Type, a.Note = name, in.Type, in.Note
+	return nil
+}
+
+// checkWallet makes sure the asset is in the book and can be paid from.
+func checkWallet(repo *repositories.FinanceRepository, book models.Book, id string) error {
+	a, err := repo.Asset(book, id)
+	if err != nil || !slices.Contains(walletTypes, a.Type) {
+		return invalid("Dompet tidak ditemukan")
+	}
 	return nil
 }
 
 func (s *FinanceService) Assets(book models.Book) ([]models.Asset, error) { return s.repo.Assets(book) }
 
 func (s *FinanceService) CreateAsset(book models.Book, in AssetInput) (*models.Asset, error) {
+	if in.Value == nil {
+		return nil, invalid("Nilai aset wajib diisi")
+	}
 	a := &models.Asset{UserID: book.UserID, FamilyID: book.FamilyID}
 	if err := in.apply(a); err != nil {
 		return nil, err
@@ -110,7 +129,10 @@ func (s *FinanceService) UpdateAsset(book models.Book, id string, in AssetInput)
 	if err := in.apply(a); err != nil {
 		return nil, err
 	}
-	return a, s.repo.SaveAsset(a)
+	if err := s.repo.SaveAsset(a, in.Value != nil); err != nil {
+		return nil, err
+	}
+	return s.repo.Asset(book, id)
 }
 
 func (s *FinanceService) DeleteAsset(book models.Book, id string) error {

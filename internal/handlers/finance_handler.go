@@ -16,11 +16,12 @@ type FinanceHandler struct {
 	categories   *services.CategoryService
 	transactions *services.TransactionService
 	finance      *services.FinanceService
+	bills        *services.BillService
 	store        storage.Store
 }
 
-func NewFinanceHandler(c *services.CategoryService, t *services.TransactionService, f *services.FinanceService, store storage.Store) *FinanceHandler {
-	return &FinanceHandler{c, t, f, store}
+func NewFinanceHandler(c *services.CategoryService, t *services.TransactionService, f *services.FinanceService, b *services.BillService, store storage.Store) *FinanceHandler {
+	return &FinanceHandler{c, t, f, b, store}
 }
 
 func (h *FinanceHandler) ListCategories(c *gin.Context) {
@@ -191,5 +192,40 @@ func (h *FinanceHandler) UpdateAsset(c *gin.Context) {
 func (h *FinanceHandler) DeleteAsset(c *gin.Context) {
 	if id, ok := idParam(c); ok {
 		reply(c, http.StatusNoContent, nil, h.finance.DeleteAsset(middleware.CurrentBook(c), id))
+	}
+}
+
+func (h *FinanceHandler) ListBills(c *gin.Context) {
+	list, err := h.bills.List(middleware.CurrentBook(c))
+	reply(c, http.StatusOK, list, err)
+}
+
+func (h *FinanceHandler) CreateBill(c *gin.Context) {
+	var in services.BillInput
+	if bind(c, &in) {
+		res, err := h.bills.Create(middleware.CurrentBook(c), in)
+		reply(c, http.StatusCreated, res, err)
+	}
+}
+
+func (h *FinanceHandler) UpdateBill(c *gin.Context) {
+	var in services.BillInput
+	if id, ok := idParam(c); ok && bind(c, &in) {
+		res, err := h.bills.Update(middleware.CurrentBook(c), id, in)
+		reply(c, http.StatusOK, res, err)
+	}
+}
+
+func (h *FinanceHandler) DeleteBill(c *gin.Context) {
+	if id, ok := idParam(c); ok {
+		reply(c, http.StatusNoContent, nil, h.bills.Delete(middleware.CurrentBook(c), id))
+	}
+}
+
+func (h *FinanceHandler) PayBill(c *gin.Context) {
+	var in services.PayInput
+	if id, ok := idParam(c); ok && bind(c, &in) {
+		res, err := h.bills.Pay(middleware.CurrentBook(c), id, in)
+		reply(c, http.StatusCreated, res, err)
 	}
 }

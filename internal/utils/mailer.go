@@ -27,7 +27,7 @@ func SendLoginCode(to, code string) error {
 	if from == "" {
 		from = user
 	}
-	msg := fmt.Sprintf("From: BijakBudget <%s>\r\nTo: %s\r\nSubject: Kode masuk BijakBudget\r\n"+
-		"Content-Type: text/plain; charset=utf-8\r\n\r\nKode masuk kamu: %s\r\nBerlaku 10 menit.\r\n", from, to, code)
+	msg := fmt.Sprintf("From: BijakBudget <%s>\r\nTo: %s\r\nSubject: Kode BijakBudget\r\n"+
+		"Content-Type: text/plain; charset=utf-8\r\n\r\nKode kamu: %s\r\nBerlaku 10 menit. Jangan berikan kode ini ke siapa pun.\r\n", from, to, code)
 	return smtp.SendMail(host+":"+port, smtp.PlainAuth("", user, os.Getenv("SMTP_PASS"), host), from, []string{to}, []byte(msg))
 }

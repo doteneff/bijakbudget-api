@@ -1,5 +1,5 @@
 -- Run once in the Supabase SQL editor of a NEW, empty project.
--- It is migrations 000001 to 000003 in order, followed by a lock on Supabase's own public API.
+-- It is migrations 000001 to 000004 in order, followed by a lock on Supabase's own public API.
 
 CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -130,6 +130,30 @@ COMMIT;
 BEGIN;
 -- Storage key of the attached receipt photo.
 ALTER TABLE transactions ADD COLUMN IF NOT EXISTS receipt TEXT;
+COMMIT;
+
+BEGIN;
+-- The cash, bank account or e-wallet a transaction was paid from or received in.
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS asset_id UUID REFERENCES assets(id) ON DELETE SET NULL;
+
+CREATE TABLE IF NOT EXISTS bills (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    family_id UUID REFERENCES families(id) ON DELETE CASCADE,
+    name VARCHAR(100) NOT NULL,
+    amount NUMERIC(18,2) NOT NULL,
+    category_id UUID NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+    asset_id UUID REFERENCES assets(id) ON DELETE SET NULL,
+    frequency VARCHAR(10) NOT NULL,
+    next_due DATE NOT NULL,
+    due_day INT NOT NULL, -- keeps a bill due on the 31st from drifting to the 28th after February
+    payments_left INT, -- for installments; null repeats forever
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_bills_personal ON bills (user_id, next_due) WHERE family_id IS NULL;
+CREATE INDEX IF NOT EXISTS idx_bills_family ON bills (family_id, next_due) WHERE family_id IS NOT NULL;
 COMMIT;
 
 -- The Go API connects as the owner, which row level security does not affect.

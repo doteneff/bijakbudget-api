@@ -10,10 +10,11 @@ import (
 type TransactionService struct {
 	repo       *repositories.TransactionRepository
 	categories *repositories.CategoryRepository
+	finance    *repositories.FinanceRepository
 }
 
-func NewTransactionService(repo *repositories.TransactionRepository, categories *repositories.CategoryRepository) *TransactionService {
-	return &TransactionService{repo, categories}
+func NewTransactionService(repo *repositories.TransactionRepository, categories *repositories.CategoryRepository, finance *repositories.FinanceRepository) *TransactionService {
+	return &TransactionService{repo, categories, finance}
 }
 
 type TransactionInput struct {
@@ -21,6 +22,7 @@ type TransactionInput struct {
 	Amount     float64     `json:"amount"`
 	Type       string      `json:"type"`
 	CategoryID string      `json:"categoryId"`
+	AssetID    *string     `json:"assetId"` // wallet whose balance follows this transaction, if any
 	Date       models.Date `json:"date"`
 	Note       *string     `json:"note"`
 }
@@ -48,6 +50,12 @@ func (s *TransactionService) apply(book models.Book, in TransactionInput, t *mod
 	if category.IsIncome != (in.Type == "income") {
 		return invalid("Kategori tidak sesuai dengan jenis transaksi")
 	}
+	// The same goes for its wallet.
+	if in.AssetID != nil && (t.AssetID == nil || *in.AssetID != *t.AssetID) {
+		if err := checkWallet(s.finance, book, *in.AssetID); err != nil {
+			return err
+		}
+	}
 	title := strings.TrimSpace(in.Title)
 	if title == "" {
 		title = category.Name
@@ -55,7 +63,8 @@ func (s *TransactionService) apply(book models.Book, in TransactionInput, t *mod
 	if len(title) > 200 || (in.Note != nil && len(*in.Note) > 1000) {
 		return invalid("Judul atau catatan terlalu panjang")
 	}
-	t.Title, t.Amount, t.Type, t.CategoryID, t.Date, t.Note = title, in.Amount, in.Type, in.CategoryID, in.Date, in.Note
+	t.Title, t.Amount, t.Type, t.CategoryID, t.AssetID = title, in.Amount, in.Type, in.CategoryID, in.AssetID
+	t.Date, t.Note = in.Date, in.Note
 	return nil
 }
 

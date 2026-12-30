@@ -1,0 +1,4 @@
+BEGIN;
+DROP TABLE IF EXISTS bills;
+ALTER TABLE transactions DROP COLUMN IF EXISTS asset_id;
+COMMIT;

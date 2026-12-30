@@ -13,6 +13,8 @@ type Transaction struct {
 	Type       string         `json:"type"` // 'income' or 'expense'
 	CategoryID string         `gorm:"type:uuid" json:"categoryId"`
 	Category   *Category      `gorm:"foreignKey:CategoryID" json:"category,omitempty"`
+	AssetID    *string        `gorm:"type:uuid" json:"assetId"` // wallet it was paid from or received in
+	Asset      *Asset         `gorm:"foreignKey:AssetID" json:"asset,omitempty"`
 	Date       Date           `gorm:"type:date" json:"date"`
 	Note       *string        `json:"note"`
 	Receipt    *string        `json:"receipt"` // storage key of the photo, fetched through the API

@@ -1,4 +1,4 @@
-# Backend progress (2026-12-08)
+# Backend progress (2026-12-30)
 
 The app-side counterpart is in `bijakbudget-app/docs/PROGRESS.md`.
 
@@ -6,12 +6,14 @@ The app-side counterpart is in `bijakbudget-app/docs/PROGRESS.md`.
 
 | Requirement | How |
 |---|---|
-| Monthly starting budget | `PUT /budgets/:month`, one per book and month |
+| Monthly starting budget | `PUT /budgets/:month`, one per book and month; a month without one uses the latest earlier budget |
 | Record expenses and income | CRUD `/transactions`, validated against the book's categories |
 | Today's spending, budget on any date | `GET /summary?date=` |
 | Assets | CRUD `/assets` (manual values) |
+| Wallet balances | `assetId` on a transaction moves the balance of a cash, bank or e-wallet asset |
+| Bills and installments | CRUD `/bills`, `POST /bills/:id/pay` (one payment per due date) |
 | Gmail and Yahoo sign-in | `/auth/google`; `/auth/firebase` for Yahoo |
-| Email OTP sign-in | `/auth/otp/request`, `/auth/otp/verify` |
+| Email OTP sign-in | `/auth/otp/request`, `/auth/otp/verify`; `/auth/password/reset` also sets a new password |
 | Authenticator app (TOTP) | Setup, enable, disable, 8 one-time recovery codes |
 | Family accounts | Create, join by invite code, leave, remove member, rotate code |
 | Personal or family budgeting | `?scope=personal` or `?scope=family` |
@@ -48,7 +50,8 @@ The app-side counterpart is in `bijakbudget-app/docs/PROGRESS.md`.
   per-account lock can also be triggered by someone else on purpose.
 - TOTP secrets are stored unencrypted in the database. Encrypt them before production.
 - HTTPS, deployment, database backups.
-- Account deletion and forgotten-password screen (email code sign-in covers recovery).
+- Account deletion.
+- Transfers between two wallets.
 
 ## Verification
 

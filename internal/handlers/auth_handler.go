@@ -67,6 +67,14 @@ func (h *AuthHandler) VerifyCode(c *gin.Context) {
 	}
 }
 
+func (h *AuthHandler) ResetPassword(c *gin.Context) {
+	var b authBody
+	if bind(c, &b) {
+		res, err := h.service.ResetPassword(b.Email, b.Code, b.Password)
+		reply(c, http.StatusOK, res, err)
+	}
+}
+
 func (h *AuthHandler) VerifyMFA(c *gin.Context) {
 	var b authBody
 	if bind(c, &b) {

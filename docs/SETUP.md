@@ -11,7 +11,8 @@ Back up first. `000002` changes column types.
 pg_dump -h $DB_HOST -p $DB_PORT -U $DB_USER -d $DB_NAME -f backup.sql
 psql -h $DB_HOST -p $DB_PORT -U $DB_USER -d $DB_NAME -v ON_ERROR_STOP=1 -f migrations/000002_features.up.sql
 ```
-Then run `000003_receipts.up.sql` the same way; without it, saving a transaction fails.
+Then run `000003_receipts.up.sql` and `000004_bills_wallets.up.sql` the same way; without them, saving a
+transaction fails.
 For an empty database run `000001_init_schema.up.sql` first. The server does not migrate on start.
 
 ## 3. Run
