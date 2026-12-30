@@ -1,0 +1,47 @@
+# Render blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: bijakbudget-api
+    runtime: go
+    plan: free
+    region: singapore
+    buildCommand: go build -tags netgo -ldflags '-s -w' -o app ./cmd/api
+    startCommand: ./app
+    healthCheckPath: /ping
+    envVars:
+      - key: GIN_MODE
+        value: release
+      - key: TZ
+        value: Asia/Jakarta
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FIREBASE_PROJECT_ID
+        value: bijakbudget-app
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_NAME
+        value: postgres
+      - key: DB_SSLMODE
+        value: require
+      - key: S3_BUCKET
+        value: bijakbudget
+      # Where the web app is served from
+      - key: CORS_ORIGINS
+        value: https://doteneff.github.io
+      # Secrets and project-specific values are typed in the Render dashboard.
+      - key: DB_HOST
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
