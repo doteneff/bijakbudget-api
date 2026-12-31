@@ -7,7 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/doteneff/bijakbudget-api/internal/models"
 	"github.com/doteneff/bijakbudget-api/internal/repositories"
+	"github.com/doteneff/bijakbudget-api/internal/utils"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -30,8 +32,13 @@ func TestSocialLoginAndPasswords(t *testing.T) {
 
 	for _, provider := range []string{"google", "yahoo"} {
 		email := fmt.Sprintf("%s%d@example.com", provider, run)
-		registered, err := auth.Register("Tes", email, "rahasia123")
+		// Registered before a code was needed, so the address was never verified.
+		hash, err := utils.HashPassword("rahasia123")
 		if err != nil {
+			t.Fatal(err)
+		}
+		registered := &models.User{Name: "Tes", Email: email, Password: hash, Provider: "local", Role: "member"}
+		if err := users.Create(registered); err != nil {
 			t.Fatal(err)
 		}
 
@@ -45,7 +52,7 @@ func TestSocialLoginAndPasswords(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if res.User.ID != registered.User.ID || !res.User.HasPassword || !res.User.EmailVerified {
+			if res.User.ID != registered.ID || !res.User.HasPassword || !res.User.EmailVerified {
 				t.Fatalf("%s: got %+v", provider, res.User)
 			}
 		}
@@ -53,7 +60,7 @@ func TestSocialLoginAndPasswords(t *testing.T) {
 			t.Fatalf("%s: password no longer works: %v", provider, err)
 		}
 		stored, err := users.FindByEmail(email)
-		if err != nil || stored.TokenVersion != registered.User.TokenVersion {
+		if err != nil || stored.TokenVersion != registered.TokenVersion {
 			t.Fatalf("%s: other devices were signed out: %v", provider, err)
 		}
 	}

@@ -7,7 +7,8 @@ Sign-in replies are `{token, user}`, or `{mfaRequired: true, mfaToken}` when 2FA
 
 | Method and path | Body |
 |---|---|
-| POST `/auth/register` | name, email, password (8+) |
+| POST `/auth/register/code` | email. Emails a 6-digit code; 409 if the address has an account |
+| POST `/auth/register` | name, email, password (8+), code (from `/auth/register/code`). 426 without a code |
 | POST `/auth/login` | email, password |
 | POST `/auth/google` | idToken |
 | POST `/auth/firebase` | idToken (Yahoo, or Google from a browser) |

@@ -20,10 +20,17 @@ type authBody struct {
 	Code     string `json:"code"`
 }
 
+func (h *AuthHandler) RequestRegisterCode(c *gin.Context) {
+	var b authBody
+	if bind(c, &b) {
+		reply(c, http.StatusNoContent, nil, h.service.RequestRegisterCode(b.Email))
+	}
+}
+
 func (h *AuthHandler) Register(c *gin.Context) {
 	var b authBody
 	if bind(c, &b) {
-		res, err := h.service.Register(b.Name, b.Email, b.Password)
+		res, err := h.service.Register(b.Name, b.Email, b.Password, b.Code)
 		reply(c, http.StatusCreated, res, err)
 	}
 }

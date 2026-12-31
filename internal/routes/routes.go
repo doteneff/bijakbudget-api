@@ -41,6 +41,7 @@ func SetupRouter(r *gin.Engine, db *gorm.DB) {
 	api := r.Group("/api/v1")
 
 	public := api.Group("/auth")
+	public.POST("/register/code", auth.RequestRegisterCode)
 	public.POST("/register", auth.Register)
 	public.POST("/login", auth.Login)
 	public.POST("/google", auth.Google)
