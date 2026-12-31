@@ -190,22 +190,14 @@ func (s *AuthService) RequestEmailCode(email string) error {
 	}); err != nil {
 		return err
 	}
-	if err := utils.SendLoginCode(email, code); err != nil {
-		log.Printf("sending login code: %v", err)
+	if err := utils.SendCode(email, code); err != nil {
+		log.Printf("sending email code: %v", err)
 		if _, delErr := s.users.DeleteOTP(email); delErr != nil {
 			log.Printf("discarding unsent code: %v", delErr)
 		}
 		return fail(http.StatusServiceUnavailable, "Kode tidak bisa dikirim. Periksa pengaturan email server.")
 	}
 	return nil
-}
-
-func (s *AuthService) VerifyEmailCode(email, code string) (*models.AuthResponse, error) {
-	email, err := s.useEmailCode(email, code)
-	if err != nil {
-		return nil, err
-	}
-	return s.loginExternal(email, "", "email", true)
 }
 
 // ResetPassword replaces a forgotten password after an emailed code, and signs out every device.

@@ -12,7 +12,6 @@ Sign-in replies are `{token, user}`, or `{mfaRequired: true, mfaToken}` when 2FA
 | POST `/auth/google` | idToken |
 | POST `/auth/firebase` | idToken (Yahoo, or Google from a browser) |
 | POST `/auth/otp/request` | email |
-| POST `/auth/otp/verify` | email, code |
 | POST `/auth/password/reset` | email, code (from `/auth/otp/request`), password. Signs out every device |
 | POST `/auth/2fa/verify` | mfaToken, code (authenticator or recovery) |
 | GET, PUT `/me` | name, username, phone |
