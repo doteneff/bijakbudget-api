@@ -13,7 +13,7 @@ The app-side counterpart is in `bijakbudget-app/docs/PROGRESS.md`.
 | Wallet balances | `assetId` on a transaction moves the balance of a cash, bank or e-wallet asset |
 | Bills and installments | CRUD `/bills`, `POST /bills/:id/pay` (one payment per due date) |
 | Gmail and Yahoo sign-in | `/auth/google`; `/auth/firebase` for Yahoo |
-| Email OTP sign-in | `/auth/otp/request`, `/auth/otp/verify`; `/auth/password/reset` also sets a new password |
+| Forgotten password | `/auth/otp/request` emails a code, `/auth/password/reset` sets a new password with it |
 | Authenticator app (TOTP) | Setup, enable, disable, 8 one-time recovery codes |
 | Family accounts | Create, join by invite code, leave, remove member, rotate code |
 | Personal or family budgeting | `?scope=personal` or `?scope=family` |
@@ -34,9 +34,9 @@ The app-side counterpart is in `bijakbudget-app/docs/PROGRESS.md`.
 - **Personal data is private.** The family book is separate; members never see each other's
   personal entries. Any member can edit or delete entries in the family book.
 - Income does not increase the budget. Remaining = starting budget minus expenses.
-- When an email address is proven for the first time (Google or email code) on a password account
-  that never verified it, the old password is removed. The user can set a new one in the app.
-  This stops someone pre-registering another person's email.
+- When an email address is proven for the first time (Google or Yahoo) on a password account
+  that never verified it, the password stays. Accepted risk: someone who registered another
+  person's email beforehand keeps access until that person changes or resets the password.
 - 5 wrong passwords or 2FA codes lock the account for 15 minutes.
 - Sessions last 30 days. Changing password or 2FA signs out other devices.
 - Existing data: migration 000002 converts transaction timestamps to Asia/Jakarta dates and gives

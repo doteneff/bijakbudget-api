@@ -46,7 +46,6 @@ func SetupRouter(r *gin.Engine, db *gorm.DB) {
 	public.POST("/google", auth.Google)
 	public.POST("/firebase", auth.Firebase)
 	public.POST("/otp/request", auth.RequestCode)
-	public.POST("/otp/verify", auth.VerifyCode)
 	public.POST("/password/reset", auth.ResetPassword)
 	public.POST("/2fa/verify", auth.VerifyMFA)
 

@@ -8,13 +8,13 @@ import (
 	"os"
 )
 
-// SendLoginCode emails a one-time code. With no SMTP server, OTP_DEV_LOG=true prints it instead.
+// SendCode emails a one-time code. With no SMTP server, OTP_DEV_LOG=true prints it instead.
 // The address must already have been validated, since it goes into a message header.
-func SendLoginCode(to, code string) error {
+func SendCode(to, code string) error {
 	host := os.Getenv("SMTP_HOST")
 	if host == "" {
 		if os.Getenv("OTP_DEV_LOG") == "true" {
-			log.Printf("[dev] login code for %s: %s", to, code)
+			log.Printf("[dev] email code for %s: %s", to, code)
 			return nil
 		}
 		return errors.New("SMTP_HOST is not set")

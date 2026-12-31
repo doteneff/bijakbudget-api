@@ -5,13 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"regexp"
 	"testing"
 	"time"
 
@@ -314,22 +312,12 @@ func TestAPI(t *testing.T) {
 	}
 	anon.call("POST", "/auth/login", obj{"email": emailA, "password": "rahasia123"}, 429) // locked
 
-	// Email code: proving ownership discards the unverified password.
-	var logs bytes.Buffer
-	log.SetOutput(&logs)
-	defer log.SetOutput(os.Stderr)
+	// A new code can only be requested after a minute.
 	anon.call("POST", "/auth/otp/request", obj{"email": emailB}, 204)
 	anon.call("POST", "/auth/otp/request", obj{"email": emailB}, 429)
-	match := regexp.MustCompile(`login code for \S+: (\d{6})`).FindStringSubmatch(logs.String())
-	if match == nil {
-		t.Fatalf("no code logged: %s", logs.String())
-	}
-	anon.call("POST", "/auth/otp/verify", obj{"email": emailB, "code": "abc"}, 401)
-	session := anon.call("POST", "/auth/otp/verify", obj{"email": emailB, "code": match[1]}, 200).(obj)
-	anon.call("POST", "/auth/otp/verify", obj{"email": emailB, "code": match[1]}, 401)
-	b.call("GET", "/me", nil, 401)
-	anon.call("POST", "/auth/login", obj{"email": emailB, "password": "rahasia123"}, 401)
-	b.token = session["token"].(string)
-	b.call("PUT", "/me/password", obj{"newPassword": "sandi-baru-123"}, 200)
+
+	// Changing a password needs the current one.
+	b.call("PUT", "/me/password", obj{"newPassword": "sandi-baru-123"}, 400)
+	b.call("PUT", "/me/password", obj{"currentPassword": "rahasia123", "newPassword": "sandi-baru-123"}, 200)
 	anon.call("POST", "/auth/login", obj{"email": emailB, "password": "sandi-baru-123"}, 200)
 }
