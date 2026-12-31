@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"testing"
 	"time"
 
@@ -66,9 +68,24 @@ func (c client) do(req *http.Request, want int) any {
 
 func (c client) register(email string) client {
 	c.t.Helper()
-	res := c.call("POST", "/auth/register", obj{"name": "Tes", "email": email, "password": "rahasia123"}, 201).(obj)
+	c.call("POST", "/auth/register/code", obj{"email": email}, 204)
+	res := c.call("POST", "/auth/register",
+		obj{"name": "Tes", "email": email, "password": "rahasia123", "code": emailedCode(c.t, email)}, 201).(obj)
 	c.token = res["token"].(string)
 	return c
+}
+
+// mailbox receives what OTP_DEV_LOG prints instead of emailing.
+var mailbox bytes.Buffer
+
+// emailedCode returns the last code sent to an address.
+func emailedCode(t *testing.T, email string) string {
+	t.Helper()
+	sent := regexp.MustCompile(`code for `+regexp.QuoteMeta(email)+`: (\d{6})`).FindAllStringSubmatch(mailbox.String(), -1)
+	if len(sent) == 0 {
+		t.Fatalf("no code sent to %s", email)
+	}
+	return sent[len(sent)-1][1]
 }
 
 func (c client) categoryID(scope string, income bool) string {
@@ -107,6 +124,9 @@ func testRouter(t *testing.T) *gin.Engine {
 	t.Setenv("JWT_SECRET", "test-secret-test-secret-test-secret-123")
 	t.Setenv("UPLOAD_DIR", t.TempDir())
 	t.Setenv("OTP_DEV_LOG", "true")
+	mailbox.Reset()
+	log.SetOutput(&mailbox)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
 	t.Setenv("SMTP_HOST", "")
 	t.Setenv("GOOGLE_CLIENT_ID", "")
 	gin.SetMode(gin.TestMode)
@@ -129,7 +149,7 @@ func TestAPI(t *testing.T) {
 
 	a := anon.register(emailA)
 	b := anon.register(emailB)
-	anon.call("POST", "/auth/register", obj{"name": "x", "email": emailA, "password": "rahasia123"}, 409)
+	anon.call("POST", "/auth/register/code", obj{"email": emailA}, 409)
 	anon.call("POST", "/auth/login", obj{"email": emailA, "password": "salah-sekali"}, 401)
 
 	// Budget, expenses, and the position as of a date.

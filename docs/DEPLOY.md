@@ -49,9 +49,9 @@ need neither.
 One person opens Profil > Keluarga and creates the family, then shares the invite code. The other
 enters it on the same screen. Both then switch to the family book; personal books stay private.
 
-## Forgotten passwords
-A reset sends a 6-digit code by email. Without this step the rest of the app works, but a forgotten
-password cannot be reset. Render's free plan blocks SMTP ports 25, 465 and 587, so use a provider
+## Sending codes by email (required)
+Registering and resetting a password send a 6-digit code by email. Without this step nobody can
+register with an email and password or reset one; signing in still works, also with Google or Yahoo. Render's free plan blocks SMTP ports 25, 465 and 587, so use a provider
 that also offers 2525, such as Brevo (free, 300 emails a day):
 
 1. Create a Brevo account, add the address the codes should come from as a sender, and confirm it.
