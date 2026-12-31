@@ -35,8 +35,8 @@ The app-side counterpart is in `bijakbudget-app/docs/PROGRESS.md`.
   personal entries. Any member can edit or delete entries in the family book.
 - Income does not increase the budget. Remaining = starting budget minus expenses.
 - When an email address is proven for the first time (Google or email code) on a password account
-  that never verified it, the old password is removed. The user can set a new one in the app.
-  This stops someone pre-registering another person's email.
+  that never verified it, the password stays. Accepted risk: someone who registered another
+  person's email beforehand keeps access until that person changes or resets the password.
 - 5 wrong passwords or 2FA codes lock the account for 15 minutes.
 - Sessions last 30 days. Changing password or 2FA signs out other devices.
 - Existing data: migration 000002 converts transaction timestamps to Asia/Jakarta dates and gives

@@ -314,7 +314,7 @@ func TestAPI(t *testing.T) {
 	}
 	anon.call("POST", "/auth/login", obj{"email": emailA, "password": "rahasia123"}, 429) // locked
 
-	// Email code: proving ownership discards the unverified password.
+	// Email code: proving ownership, as Google and Yahoo do, keeps the password and other sessions.
 	var logs bytes.Buffer
 	log.SetOutput(&logs)
 	defer log.SetOutput(os.Stderr)
@@ -327,9 +327,13 @@ func TestAPI(t *testing.T) {
 	anon.call("POST", "/auth/otp/verify", obj{"email": emailB, "code": "abc"}, 401)
 	session := anon.call("POST", "/auth/otp/verify", obj{"email": emailB, "code": match[1]}, 200).(obj)
 	anon.call("POST", "/auth/otp/verify", obj{"email": emailB, "code": match[1]}, 401)
-	b.call("GET", "/me", nil, 401)
-	anon.call("POST", "/auth/login", obj{"email": emailB, "password": "rahasia123"}, 401)
+	if account := session["user"].(obj); account["hasPassword"] != true || account["emailVerified"] != true {
+		t.Fatalf("password lost or email not verified: %v", account)
+	}
+	b.call("GET", "/me", nil, 200)
+	anon.call("POST", "/auth/login", obj{"email": emailB, "password": "rahasia123"}, 200)
 	b.token = session["token"].(string)
-	b.call("PUT", "/me/password", obj{"newPassword": "sandi-baru-123"}, 200)
+	b.call("PUT", "/me/password", obj{"newPassword": "sandi-baru-123"}, 400)
+	b.call("PUT", "/me/password", obj{"currentPassword": "rahasia123", "newPassword": "sandi-baru-123"}, 200)
 	anon.call("POST", "/auth/login", obj{"email": emailB, "password": "sandi-baru-123"}, 200)
 }

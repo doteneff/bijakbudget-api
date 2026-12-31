@@ -161,17 +161,14 @@ func (s *AuthService) loginExternal(email, name, provider string, verified bool)
 	return s.challengeOrSession(user)
 }
 
-// claim runs when someone first proves they own the email. A password set before that proof
-// may belong to someone who registered the address without owning it, so it is discarded.
+// claim runs when someone first proves they own the email. A password they already set stays,
+// even though registering never proved that whoever chose it owns the address.
 func (s *AuthService) claim(user *models.User) error {
 	if user.EmailVerified {
 		return nil
 	}
-	user.Password, user.HasPassword, user.EmailVerified = "", false, true
-	user.TokenVersion++
-	return s.users.Update(user.ID, map[string]any{
-		"password": "", "email_verified": true, "token_version": user.TokenVersion,
-	})
+	user.EmailVerified = true
+	return s.users.Update(user.ID, map[string]any{"email_verified": true})
 }
 
 func (s *AuthService) RequestEmailCode(email string) error {
