@@ -13,6 +13,7 @@ The app-side counterpart is in `bijakbudget-app/docs/PROGRESS.md`.
 | Wallet balances | `assetId` on a transaction moves the balance of a cash, bank or e-wallet asset |
 | Bills and installments | CRUD `/bills`, `POST /bills/:id/pay` (one payment per due date) |
 | Gmail and Yahoo sign-in | `/auth/google`; `/auth/firebase` for Yahoo |
+| Registering | `/auth/register/code` emails a code; `/auth/register` creates the account only with that code |
 | Forgotten password | `/auth/otp/request` emails a code, `/auth/password/reset` sets a new password with it |
 | Authenticator app (TOTP) | Setup, enable, disable, 8 one-time recovery codes |
 | Family accounts | Create, join by invite code, leave, remove member, rotate code |
@@ -35,8 +36,12 @@ The app-side counterpart is in `bijakbudget-app/docs/PROGRESS.md`.
   personal entries. Any member can edit or delete entries in the family book.
 - Income does not increase the budget. Remaining = starting budget minus expenses.
 - When an email address is proven for the first time (Google or Yahoo) on a password account
-  that never verified it, the password stays. Accepted risk: someone who registered another
-  person's email beforehand keeps access until that person changes or resets the password.
+  that never verified it, the password stays. Only accounts made before registering needed a code
+  can be unverified. They keep working. If someone else made one with your address, "Lupa kata
+  sandi" gives it to you and signs them out.
+- Nothing is stored for an unfinished registration, so it never holds an address.
+- Android apps from before the code step cannot register. They are told to update or use the web
+  app; signing in still works.
 - 5 wrong passwords or 2FA codes lock the account for 15 minutes.
 - Sessions last 30 days. Changing password or 2FA signs out other devices.
 - Existing data: migration 000002 converts transaction timestamps to Asia/Jakarta dates and gives

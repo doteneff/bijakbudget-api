@@ -45,7 +45,38 @@ func checkPassword(p string) error {
 	return nil
 }
 
-func (s *AuthService) Register(name, email, password string) (*models.AuthResponse, error) {
+// RequestRegisterCode emails the code that Register needs.
+func (s *AuthService) RequestRegisterCode(email string) error {
+	email, err := normalizeEmail(email)
+	if err != nil {
+		return err
+	}
+	if err := s.checkUnregistered(email); err != nil {
+		return err
+	}
+	return s.RequestEmailCode(email)
+}
+
+// checkUnregistered refuses an address that has an account. Its owner can always get in with
+// ResetPassword, even when someone else registered it before codes were required.
+func (s *AuthService) checkUnregistered(email string) error {
+	_, err := s.users.FindByEmail(email)
+	if err == nil {
+		return fail(http.StatusConflict, "Email sudah terdaftar. Silakan masuk, atau pakai Lupa kata sandi.")
+	}
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil
+	}
+	return err
+}
+
+// Register creates an account once the emailed code proves who owns the address. Nothing is stored
+// before that, so an unfinished attempt never holds an address.
+func (s *AuthService) Register(name, email, password, code string) (*models.AuthResponse, error) {
+	if strings.TrimSpace(code) == "" {
+		// Installed apps from before codes were required end up here.
+		return nil, fail(http.StatusUpgradeRequired, "Perbarui aplikasi untuk mendaftar, atau daftar di bijakbudget.web.app.")
+	}
 	name = strings.TrimSpace(name)
 	if name == "" || len(name) > 100 {
 		return nil, invalid("Nama wajib diisi (maks. 100 karakter)")
@@ -57,16 +88,18 @@ func (s *AuthService) Register(name, email, password string) (*models.AuthRespon
 	if err := checkPassword(password); err != nil {
 		return nil, err
 	}
-	if _, err := s.users.FindByEmail(email); err == nil {
-		return nil, fail(http.StatusConflict, "Email sudah terdaftar")
-	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+	if err := s.checkUnregistered(email); err != nil {
 		return nil, err
 	}
 	hash, err := utils.HashPassword(password)
 	if err != nil {
 		return nil, err
 	}
-	user := &models.User{Name: name, Email: email, Password: hash, Provider: "local", Role: "member"}
+	// Last, so that a mistake in the other fields does not use up the code.
+	if _, err := s.useEmailCode(email, code); err != nil {
+		return nil, err
+	}
+	user := &models.User{Name: name, Email: email, Password: hash, Provider: "local", Role: "member", EmailVerified: true}
 	if err := s.users.Create(user); err != nil {
 		return nil, err
 	}
@@ -161,8 +194,8 @@ func (s *AuthService) loginExternal(email, name, provider string, verified bool)
 	return s.challengeOrSession(user)
 }
 
-// claim runs when someone first proves they own the email. A password they already set stays,
-// even though registering never proved that whoever chose it owns the address.
+// claim runs when someone first proves they own the email of an account made before registering
+// needed a code. A password already set stays, even though nothing proved who chose it.
 func (s *AuthService) claim(user *models.User) error {
 	if user.EmailVerified {
 		return nil
@@ -195,7 +228,7 @@ func (s *AuthService) RequestEmailCode(email string) error {
 		if _, delErr := s.users.DeleteOTP(email); delErr != nil {
 			log.Printf("discarding unsent code: %v", delErr)
 		}
-		return fail(http.StatusServiceUnavailable, "Kode tidak bisa dikirim. Periksa pengaturan email server.")
+		return fail(http.StatusServiceUnavailable, "Email kode tidak bisa dikirim. Coba lagi nanti, atau lanjutkan dengan Google atau Yahoo.")
 	}
 	return nil
 }
