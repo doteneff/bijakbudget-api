@@ -161,17 +161,14 @@ func (s *AuthService) loginExternal(email, name, provider string, verified bool)
 	return s.challengeOrSession(user)
 }
 
-// claim runs when someone first proves they own the email. A password set before that proof
-// may belong to someone who registered the address without owning it, so it is discarded.
+// claim runs when someone first proves they own the email. A password they already set stays,
+// even though registering never proved that whoever chose it owns the address.
 func (s *AuthService) claim(user *models.User) error {
 	if user.EmailVerified {
 		return nil
 	}
-	user.Password, user.HasPassword, user.EmailVerified = "", false, true
-	user.TokenVersion++
-	return s.users.Update(user.ID, map[string]any{
-		"password": "", "email_verified": true, "token_version": user.TokenVersion,
-	})
+	user.EmailVerified = true
+	return s.users.Update(user.ID, map[string]any{"email_verified": true})
 }
 
 func (s *AuthService) RequestEmailCode(email string) error {
@@ -193,22 +190,14 @@ func (s *AuthService) RequestEmailCode(email string) error {
 	}); err != nil {
 		return err
 	}
-	if err := utils.SendLoginCode(email, code); err != nil {
-		log.Printf("sending login code: %v", err)
+	if err := utils.SendCode(email, code); err != nil {
+		log.Printf("sending email code: %v", err)
 		if _, delErr := s.users.DeleteOTP(email); delErr != nil {
 			log.Printf("discarding unsent code: %v", delErr)
 		}
 		return fail(http.StatusServiceUnavailable, "Kode tidak bisa dikirim. Periksa pengaturan email server.")
 	}
 	return nil
-}
-
-func (s *AuthService) VerifyEmailCode(email, code string) (*models.AuthResponse, error) {
-	email, err := s.useEmailCode(email, code)
-	if err != nil {
-		return nil, err
-	}
-	return s.loginExternal(email, "", "email", true)
 }
 
 // ResetPassword replaces a forgotten password after an emailed code, and signs out every device.
