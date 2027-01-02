@@ -3,7 +3,6 @@ package utils
 import (
 	"crypto/tls"
 	"errors"
-	"fmt"
 	"log"
 	"net"
 	"net/smtp"
@@ -17,7 +16,7 @@ var smtpTimeout = 20 * time.Second
 
 // SendCode emails a one-time code. With no SMTP server, OTP_DEV_LOG=true prints it instead.
 // The address must already have been validated, since it goes into a message header.
-func SendCode(to, code string) error {
+func SendCode(to, code string, purpose CodePurpose) error {
 	host := os.Getenv("SMTP_HOST")
 	if host == "" {
 		if os.Getenv("OTP_DEV_LOG") == "true" {
@@ -34,9 +33,11 @@ func SendCode(to, code string) error {
 	if from == "" {
 		from = user
 	}
-	msg := fmt.Sprintf("From: BijakBudget <%s>\r\nTo: %s\r\nSubject: Kode BijakBudget\r\n"+
-		"Content-Type: text/plain; charset=utf-8\r\n\r\nKode kamu: %s\r\nBerlaku 10 menit. Jangan berikan kode ini ke siapa pun.\r\n", from, to, code)
-	return sendMail(host, port, smtp.PlainAuth("", user, os.Getenv("SMTP_PASS"), host), from, to, []byte(msg))
+	msg, err := codeMessage(from, to, code, purpose)
+	if err != nil {
+		return err
+	}
+	return sendMail(host, port, smtp.PlainAuth("", user, os.Getenv("SMTP_PASS"), host), from, to, msg)
 }
 
 // sendMail is smtp.SendMail with a time limit.

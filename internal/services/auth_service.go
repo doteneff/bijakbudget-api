@@ -54,7 +54,7 @@ func (s *AuthService) RequestRegisterCode(email string) error {
 	if err := s.checkUnregistered(email); err != nil {
 		return err
 	}
-	return s.RequestEmailCode(email)
+	return s.sendEmailCode(email, utils.CodeForRegister)
 }
 
 // checkUnregistered refuses an address that has an account. Its owner can always get in with
@@ -204,7 +204,12 @@ func (s *AuthService) claim(user *models.User) error {
 	return s.users.Update(user.ID, map[string]any{"email_verified": true})
 }
 
+// RequestEmailCode emails the code that ResetPassword needs.
 func (s *AuthService) RequestEmailCode(email string) error {
+	return s.sendEmailCode(email, utils.CodeForReset)
+}
+
+func (s *AuthService) sendEmailCode(email string, purpose utils.CodePurpose) error {
 	email, err := normalizeEmail(email)
 	if err != nil {
 		return err
@@ -223,7 +228,7 @@ func (s *AuthService) RequestEmailCode(email string) error {
 	}); err != nil {
 		return err
 	}
-	if err := utils.SendCode(email, code); err != nil {
+	if err := utils.SendCode(email, code, purpose); err != nil {
 		log.Printf("sending email code: %v", err)
 		if _, delErr := s.users.DeleteOTP(email); delErr != nil {
 			log.Printf("discarding unsent code: %v", delErr)

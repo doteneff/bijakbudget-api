@@ -62,7 +62,7 @@ func TestSendCode(t *testing.T) {
 			}
 		}
 	}()
-	if err := SendCode("rani@example.com", "123456"); err != nil {
+	if err := SendCode("rani@example.com", "123456", CodeForReset); err != nil {
 		t.Fatal(err)
 	}
 	mail := <-got
@@ -79,7 +79,7 @@ func TestSendCodeGivesUpOnSilentServer(t *testing.T) {
 	smtpTimeout = 200 * time.Millisecond
 	t.Cleanup(func() { smtpTimeout = old })
 	start := time.Now()
-	if err := SendCode("rani@example.com", "123456"); err == nil {
+	if err := SendCode("rani@example.com", "123456", CodeForReset); err == nil {
 		t.Fatal("no error")
 	}
 	if took := time.Since(start); took > 5*time.Second {

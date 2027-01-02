@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<meta name="format-detection" content="telephone=no">
+<title>{{.Subject}}</title>
+<style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .bg { background-color: #0E0D11 !important; }
+  .card { background-color: #1B1A20 !important; }
+  .ink { color: #F5F3FA !important; }
+  .muted { color: #A9A6B3 !important; }
+  .panel { background-color: #37304F !important; }
+  .code { color: #E4DDFB !important; }
+}
+</style>
+</head>
+<body class="bg" style="margin:0;padding:0;background-color:#F2F2F5;">
+<div style="display:none;max-height:0;overflow:hidden;">{{.Code}} adalah kode kamu. Berlaku 10 menit.</div>
+<table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F2F2F5;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<tr><td align="center" style="padding:16px 12px 24px;">
+<table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;background-color:#FFFFFF;border-radius:24px;">
+<tr><td align="center" height="62" style="height:62px;padding:22px;border-radius:24px 24px 0 0;background-color:#E4DDFB;background-image:linear-gradient(120deg,#C3B5FA,#F3B6DB 55%,#FFD1A3);">
+<img src="https://bijakbudget.web.app/icons/Icon-192.png" width="56" height="56" alt="" style="display:block;border:3px solid #FFFFFF;border-radius:18px;">
+</td></tr>
+<tr><td align="left" style="padding:24px 24px 28px;">
+<div class="muted" style="font-size:15px;line-height:20px;font-weight:700;color:#63616C;">BijakBudget</div>
+<h1 class="ink" style="margin:0;padding-top:6px;font-size:24px;line-height:30px;font-weight:700;color:#121116;">{{.Title}}</h1>
+<div class="muted" style="padding-top:8px;font-size:16px;line-height:24px;color:#63616C;">{{.Intro}}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td height="20" style="height:20px;font-size:0;line-height:0;">&nbsp;</td></tr>
+<tr><td class="panel" align="center" style="padding:20px 8px 18px;background-color:#E4DDFB;border-radius:18px;">
+<div class="code" style="padding-left:6px;font-size:40px;line-height:48px;font-weight:700;letter-spacing:6px;color:#2A1F52;">{{.Code}}</div>
+<div class="code" style="padding-top:4px;font-size:14px;line-height:20px;color:#2A1F52;">Berlaku 10 menit</div>
+</td></tr>
+</table>
+<div class="muted" style="padding-top:20px;font-size:14px;line-height:21px;color:#63616C;"><b class="ink" style="color:#121116;">Jangan berikan kode ini ke siapa pun.</b> {{.NotYou}}</div>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
